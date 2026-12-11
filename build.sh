@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Builds DeckPlanner.app next to this script. Same scheme as Emerson: VERSION is set here,
+# Builds DeckPlanner.app next to this script. VERSION is set here,
 # and the build number is the git commit count (so commit first, then build).
 set -e
 cd "$(dirname "$0")"
@@ -30,7 +30,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 </dict></plist>
 PLIST
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" -c "Set :CFBundleVersion $BUILD" "$APP/Contents/Info.plist"
-# Signed with the first "Apple Development" certificate (like Emerson); ad-hoc if there isn't one.
+# Signed with the first "Apple Development" certificate; ad-hoc if there isn't one.
 IDENTITY="${DECKPLANNER_SIGN_IDENTITY:-$(security find-identity -v -p codesigning | awk '/Apple Development/ {print $2; exit}')}"
 IDENTITY="${IDENTITY:--}"
 codesign --force --sign "$IDENTITY" "$APP"

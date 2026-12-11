@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-<!-- Tapping finger traced from the reference image, its tap arc swapped for a partly drawn Stream Deck key. Same deep blue gradient and off-white round-ended line art as Emerson, Basecomp, Jim and Relay. Regenerate with scripts/trace_hand.py + scripts/build_icon_svg.py -->
+<!-- Tapping finger traced from the reference image, its tap arc swapped for a partly drawn Stream Deck key. Regenerate with scripts/trace_hand.py + scripts/build_icon_svg.py -->
 <defs><linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1024" y2="1024">
 <stop offset="0" stop-color="#1F4090"/><stop offset="0.35" stop-color="#1A3379"/><stop offset="0.75" stop-color="#132660"/><stop offset="1" stop-color="#101B4C"/></linearGradient></defs>
 <rect width="1024" height="1024" fill="url(#bg)"/>

@@ -59,7 +59,7 @@ struct Tile: Codable, Equatable {
     }
 }
 
-struct Page: Codable, Identifiable {
+struct Page: Codable, Identifiable, Equatable {
     var id = UUID()
     var name = ""
     var tiles = Array(repeating: Tile(), count: Store.cols * Store.rows)
@@ -67,7 +67,7 @@ struct Page: Codable, Identifiable {
     var rows = Array(repeating: "", count: Store.rows)
 }
 
-struct Doc: Codable {
+struct Doc: Codable, Equatable {
     var pages: [Page]
     var order: [UUID]          // top-level pages, in order; folder pages are reached via their tile
     init() {
@@ -149,6 +149,50 @@ final class Store: ObservableObject {
         if let data = try? enc.encode(doc) { try? data.write(to: url, options: .atomic) }
     }
 
+    // Undo / redo (snapshots of the whole layout set; folder contents come along)
+
+    private var undoStack: [Doc] = []
+    private var redoStack: [Doc] = []
+
+    /// Call before changing anything the user would want to take back.
+    func checkpoint() {
+        undoStack.append(doc)
+        if undoStack.count > 200 { undoStack.removeFirst() }
+        redoStack.removeAll()
+    }
+
+    func undo() {
+        endEdit()
+        while let prev = undoStack.popLast() {
+            if prev == doc { continue }          // a checkpoint that changed nothing
+            redoStack.append(doc)
+            restore(prev)
+            flash("Undid last change")
+            return
+        }
+        flash("Nothing to undo")
+    }
+
+    func redo() {
+        endEdit()
+        while let next = redoStack.popLast() {
+            if next == doc { continue }
+            undoStack.append(doc)
+            restore(next)
+            flash("Redid change")
+            return
+        }
+        flash("Nothing to redo")
+    }
+
+    private func restore(_ d: Doc) {
+        doc = d
+        noteEditing = nil
+        var valid = path.prefix { id in d.pages.contains { $0.id == id } }
+        if valid.first.map({ d.order.contains($0) }) != true { valid = [d.order[0]] }
+        path = Array(valid)
+    }
+
     // Save / open the whole set of layouts as a file
 
     private static let savedPathKey = "savedLayoutsPath"
@@ -211,6 +255,7 @@ final class Store: ObservableObject {
         alert.addButton(withTitle: "Replace")
         alert.addButton(withTitle: "Cancel")
         guard alert.runModal() == .alertFirstButtonReturn else { return }
+        checkpoint()
         resetUI()
         doc = loaded
         path = [loaded.order[0]]
@@ -256,6 +301,7 @@ final class Store: ObservableObject {
 
     func addPage() {
         guard !inFolder else { return }
+        checkpoint()
         resetUI()
         let p = Page()
         doc.pages.append(p)
@@ -266,6 +312,7 @@ final class Store: ObservableObject {
     /// Deletes the page being viewed (and any folders inside it).
     /// A folder page reverts its tile to a normal tile; the only remaining page is reset to blank.
     func deleteCurrentPage() {
+        checkpoint()
         let id = path[path.count - 1]
         if inFolder {
             removeTree(id)
@@ -301,6 +348,7 @@ final class Store: ObservableObject {
     // Folders
 
     func toggleFolder() {
+        checkpoint()
         let allFolders = selection.allSatisfy { page.tiles[$0].isFolder }
         for i in selection {
             page.tiles[i].isFolder = !allFolders
@@ -381,6 +429,7 @@ final class Store: ObservableObject {
 
     func cutSelection() -> String? {
         guard let text = copySelection() else { return nil }
+        checkpoint()
         for i in selection {
             if let f = page.tiles[i].folder { removeTree(f) }
             page.tiles[i] = Tile()
@@ -390,6 +439,7 @@ final class Store: ObservableObject {
 
     func paste(pasteboardText: String?) {
         guard !selection.isEmpty else { return }
+        checkpoint()
         if let c = clip, c.signature == pasteboardText {
             var targets: [(Int, Tile)] = []
             if c.items.count == 1 {
@@ -474,6 +524,7 @@ final class Store: ObservableObject {
 
     func beginEdit(_ i: Int, replacingWith first: String? = nil) {
         endEdit()
+        checkpoint()
         selection = [i]; anchor = i; cursor = i
         editOriginal = page.tiles[i].text
         if let first { page.tiles[i].text = first }
@@ -487,10 +538,12 @@ final class Store: ObservableObject {
     }
 
     func clearText() {
+        checkpoint()
         for i in selection { page.tiles[i].text = "" }
     }
 
     func apply(color: String) {
+        checkpoint()
         for i in selection { page.tiles[i].color = color }
     }
 
@@ -551,6 +604,7 @@ struct ContentView: View {
         .focused($rootFocused)
         .onAppear { rootFocused = true }
         .onKeyPress(phases: [.down, .repeat]) { press in handleKey(press) }
+        .onCommand(#selector(NSResponder.selectAll(_:))) { store.selectAll() }
         .onCopyCommand { provide(store.copySelection()) }
         .onCutCommand { provide(store.cutSelection()) }
         .onPasteCommand(of: [UTType.plainText]) { _ in
@@ -942,10 +996,14 @@ struct TileView: View {
         .contextMenu {
             Button(tile.note.isEmpty ? "Add Note…" : "Edit Note…") {
                 store.endEdit()
+                store.checkpoint()
                 store.noteEditing = index
             }
             if !tile.note.isEmpty {
-                Button("Remove Note", role: .destructive) { store.page.tiles[index].note = "" }
+                Button("Remove Note", role: .destructive) {
+                    store.checkpoint()
+                    store.page.tiles[index].note = ""
+                }
             }
         }
         .popover(isPresented: Binding(get: { store.noteEditing == index },
@@ -1116,6 +1174,16 @@ struct PaletteBar: View {
 
 // MARK: - App
 
+/// While a text box is being typed in, ⌘Z undoes its typing; otherwise it undoes the last tile change.
+@MainActor
+func forwardOrRun(_ selector: Selector, _ action: () -> Void) {
+    if let tv = NSApp.keyWindow?.firstResponder as? NSTextView, let um = tv.undoManager, tv.isEditable {
+        if selector == #selector(UndoManager.undo), um.canUndo { um.undo(); return }
+        if selector == #selector(UndoManager.redo), um.canRedo { um.redo(); return }
+    }
+    action()
+}
+
 @main
 struct DeckPlannerApp: App {
     @StateObject private var store = Store()
@@ -1132,6 +1200,12 @@ struct DeckPlannerApp: App {
         .commands {
             CommandGroup(replacing: .newItem) {
                 Button("Open Layouts…") { store.openLayouts() }.keyboardShortcut("o")
+            }
+            CommandGroup(replacing: .undoRedo) {
+                Button("Undo") { forwardOrRun(#selector(UndoManager.undo)) { store.undo() } }
+                    .keyboardShortcut("z")
+                Button("Redo") { forwardOrRun(#selector(UndoManager.redo)) { store.redo() } }
+                    .keyboardShortcut("z", modifiers: [.command, .shift])
             }
             CommandGroup(replacing: .saveItem) {
                 Button("Save Layouts") { store.saveLayouts(askWhere: false) }.keyboardShortcut("s")
