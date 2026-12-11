@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+<linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1024" y2="1024"><stop offset="0" stop-color="#1F4090"/><stop offset="0.35" stop-color="#1A3379"/><stop offset="0.75" stop-color="#132660"/><stop offset="1" stop-color="#101B4C"/></linearGradient>
+<linearGradient id="bgh" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1024" y2="1024"
+  gradientTransform="translate(132,8) scale(0.64516) rotate(17) translate(-455,-435)"><stop offset="0" stop-color="#1F4090"/><stop offset="0.35" stop-color="#1A3379"/><stop offset="0.75" stop-color="#132660"/><stop offset="1" stop-color="#101B4C"/></linearGradient>
+</defs>
+<rect width="1024" height="1024" fill="url(#bg)"/>
+<g transform="translate(512,512) scale(0.86) translate(-539,-590)">
+<g stroke="#F4F1EA" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" fill="none">
+  <rect x="250.0" y="240.0" width="300" height="300" rx="66.0" fill="#F4F1EA" fill-opacity="0.08" transform="rotate(-9 400 390)"/>
+  <path d="M380.8,410.9 A78,78 0 0 1 503.0,373.5" stroke-width="26"/><path d="M337.1,396.7 A124,124 0 0 1 531.3,337.3" stroke-width="26"/>
+  <g transform="translate(455,435) rotate(-17) scale(1.55) translate(-132,-8)" stroke-width="21.94">
+    <path d="M100,44 A32,32 0 0 1 164,44 L164,150 A26,26 0 0 1 216,150 L216,166 A26,26 0 0 1 268,166 L268,184 A26,26 0 0 1 320,184 L320,260 C320,330 270,370 210,370 L130,370 C110,370 96,360 86,344 L28,248 A22,22 0 0 1 64,224 L100,262 Z" fill="url(#bgh)"/><path d="M164,150 V236 M216,168 V236 M268,186 V236"/>
+  </g>
+</g>
+</g>
+</svg>

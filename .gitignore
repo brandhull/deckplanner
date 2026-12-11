@@ -1,0 +1,4 @@
+# Build products: only code is kept
+*.app/
+.build/
+.swiftpm/
