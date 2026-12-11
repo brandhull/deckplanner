@@ -140,9 +140,12 @@ so every page and folder in it shares the same grid, as on the real device.
 you switch to a bigger model again. Pasting a block bigger than the grid is clipped at the edge,
 as it is today.
 
-**4. Choosing a model.** A model picker when you create a new layout set, and a menu item (with a
-confirmation) to change it later. The window shows the right grid, with larger keys on the small
-models.
+**4. Choosing a model.** A model dropdown in the top-left corner of the window, the empty space
+opposite the theme and delete buttons. Picking a model switches the layout immediately, with no
+separate setup step. If the current layout set has changes that haven't been saved to a
+`.deckplanner` file, switching first prompts to save them (save, discard, or cancel), so nothing
+is lost by accident. A new layout set starts from the same dropdown. The window shows the right
+grid for the chosen model, with larger keys on the small models.
 
 **5. The extras.** Dials and the touch strip (Stream Deck +, + XL) get their own row under the
 keys: a dial has a turn, a press and a touch, and the strip is one wide, plannable area. The
