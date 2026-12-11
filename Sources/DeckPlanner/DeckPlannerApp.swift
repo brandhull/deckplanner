@@ -621,6 +621,8 @@ struct ContentView: View {
 
     private func handleKey(_ press: KeyPress) -> KeyPress.Result {
         guard rootFocused, store.editing == nil else { return .ignored }
+        // While any text box (row, column or page name, a tile, a note) is being typed in, those keys are its own.
+        if NSApp.keyWindow?.firstResponder is NSText { return .ignored }
         let shift = press.modifiers.contains(.shift)
 
         if press.modifiers.contains(.command) {
